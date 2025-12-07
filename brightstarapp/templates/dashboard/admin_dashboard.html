@@ -1,0 +1,654 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrightStar-Admin Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the Inter font and specific dashboard elements */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            background-color: #f4f7f6;
+        }
+        /* Style for "At-Risk" rows in the student directory table */
+        .at-risk-row {
+            background-color: #fee2e2; /* Light red background for at-risk students */
+        }
+        /* Basic modal styles for pop-up forms */
+        .modal {
+            /* IMPORTANT: Default to hidden. JavaScript will change to 'flex' when opened. */
+            display: none;
+            position: fixed; /* Stay in place */
+            z-index: 1000; /* Sit on top of everything */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if content is too large */
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity for overlay */
+            align-items: center; /* Center vertically */
+            justify-content: center; /* Center horizontally */
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto; /* Auto margins for centering */
+            padding: 20px;
+            border-radius: 0.75rem; /* Tailwind's rounded-xl */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* Tailwind's shadow-lg */
+            width: 90%; /* Responsive width */
+            max-width: 600px; /* Increased max-width for admin forms */
+            position: relative; /* For absolute positioning of close button */
+        }
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        /* Message box styles for form feedback */
+        .message-box {
+            padding: 1rem;
+            border-radius: 0.5rem; /* rounded-md */
+            margin-top: 1rem;
+            font-weight: 500;
+            text-align: center;
+        }
+        .message-box.success {
+            background-color: #d4edda; /* bg-green-100 */
+            color: #155724; /* text-green-800 */
+            border: 1px solid #c3e6cb; /* border-green-200 */
+        }
+        .message-box.error {
+            background-color: #f8d7da; /* bg-red-100 */
+            color: #721c24; /* text-red-800 */
+            border: 1px solid #f5c6cb; /* border-red-200 */
+        }
+        .message-box.hidden {
+            display: none;
+        }
+        .message-box.visible {
+            display: block;
+        }
+        /* Styles for the new tabbed navigation */
+        .tab-button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem 0.5rem 0 0;
+            font-weight: 600;
+            color: #4b5563; /* Gray 700 */
+            background-color: #e5e7eb; /* Gray 200 */
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-button.active {
+            color: #4f46e5; /* Indigo 600 */
+            background-color: #ffffff;
+            border-bottom: 3px solid #4f46e5;
+        }
+        .tab-content {
+            background-color: #ffffff;
+            padding: 1.5rem;
+            border-radius: 0 0.5rem 0.5rem 0.5rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-100 p-4 font-sans antialiased">
+    <div class="container mx-auto bg-white rounded-xl shadow-xl p-6 md:p-8 my-8">
+
+        <!-- Admin Header Section -->
+        <header id="admin-header-section" class="mb-8 pb-4">
+
+            <div class="relative bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-4 rounded-xl shadow-lg">
+
+                <div class="text-3xl md:text-4xl font-extrabold text-left pr-24">
+                    Welcome, Administrator!
+                </div>
+
+<a href="{% url 'logout' %}"
+   class="absolute top-4 right-4 bg-white text-purple-700 hover:bg-gray-100 font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 flex items-center">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+    </svg>
+    Logout
+</a>
+
+            </div>
+            <p class="text-lg text-gray-600 mt-2">School-wide Performance Overview</p>
+            <div class="mt-4 text-gray-700 text-sm">
+                Logged in as: <span id="loggedInUserEmail">{{ logged_in_user_email }}</span>
+ (<span id="loggedInUserRole" class="font-semibold text-indigo-700 capitalize">{{ logged_in_user_role }}</span>)
+            </div>
+        </header>
+        <!-- Admin Metrics Section -->
+        <section id="admin-metrics-section" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+
+            <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-purple-500 flex items-center transition-all duration-300 hover:shadow-lg">
+                <div class="text-purple-600 mr-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10">
+                        <path fill-rule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.489 0 2.92.597 3.997 1.549L21 9.75v10.5a2.25 2.25 0 01-2.25 2.25H15a2.25 2.25 0 01-2.25-2.25V15a3 3 0 00-3-3H9a3 3 0 00-3 3v2.25a2.25 2.25 0 01-2.25 2.25H3a2.25 2.25 0 01-2.25-2.25V9.75l6.397-5.951zM12 9a.75.75 0 01.75-.75h1.5a.75.75 0 01.75.75v1.5a.75.75 0 01-.75.75h-1.5a.75.75 0 01-.75-.75V9z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-700 mb-1">Total Students</h2>
+                    <p id="totalStudentsMetric" class="text-4xl font-bold text-purple-600">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-blue-500 flex items-center transition-all duration-300 hover:shadow-lg">
+                <div class="text-blue-600 mr-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10">
+                        <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM12.75 6a.75.75 0 00-1.5 0v6c0 .414.336.75.75.75h4.5a.75.75 0 000-1.5h-3.75V6z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-700 mb-1">School Average</h2>
+                    <p id="schoolAverageMetric" class="text-4xl font-bold text-blue-600">0%</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-red-500 flex items-center transition-all duration-300 hover:shadow-lg">
+                <div class="text-red-600 mr-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10">
+                        <path fill-rule="evenodd" d="M9.401 3.003c1.155-1.295 3.17-1.295 4.326 0L20.25 10.25c1.155 1.295 1.155 3.391 0 4.686l-7.223 8.08c-1.155 1.295-3.17 1.295-4.326 0L3.75 14.936c-1.155-1.295-1.155-3.391 0-4.686L9.401 3.003zM12 9a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9.75A.75.75 0 0112 9zm0 6a.75.75 0 100 1.5.75.75 0 000-1.5z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-700 mb-1">Students At-Risk</h2>
+                    <p id="studentsAtRiskMetric" class="text-4xl font-bold text-red-600">0</p>
+                </div>
+            </div>
+        </section>
+        <!-- Quick Actions Section -->
+        <section class="mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
+                Quick Actions
+            </h2>
+            <div id="quick-actions-section" class="flex flex-col sm:flex-row flex-wrap justify-center gap-4">
+
+                <!-- Removed: Add Student Button -->
+
+                <button id="addExamResultButton" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105 w-full sm:w-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3V2.25" />
+                    </svg>
+                    Add Exam Result
+                </button>
+                <a href="{% url 'generate_report' %}" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105 w-full sm:w-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.907L12 11.693l-7.258-4.72a2.25 2.25 0 01-1.07-1.907V6.75" />
+                    </svg>
+                    Generate Reports
+                </a>
+                <!-- NEW: Manage Users Button -->
+                <a href="{% url 'manage_users' %}" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105 w-full sm:w-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.125A7.5 7.5 0 0012 9.75a7.5 7.5 0 00-3 9.375m9 0l3 3m-3-3l-3 3m-8.25-3h6.75M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25z" />
+                    </svg>
+                    Manage Users
+                </a>
+            </div>
+        </section>
+
+        <div id="dashboard-tab" class="tab-content">
+            <!-- Content of Admin Metrics Section and Student Directory Section -->
+<section class="mb-8 p-4 sm:p-6 bg-purple-50 rounded-lg shadow-md border border-purple-200">
+  <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
+    Manage Exam Result Releases
+  </h2>
+
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+    <!-- Dropdown to select exam -->
+    <div class="w-full lg:w-1/3">
+      <select id="examSelectForRelease" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <option value="">All Exams</option>
+        {% for exam in exams %}
+          <option value="{{ exam.id }}">{{ exam.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Buttons -->
+    <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full lg:w-2/3">
+      <button id="releaseResultsButton" class="flex-1 flex items-center justify-center bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 sm:px-6 rounded-lg shadow transition duration-300 ease-in-out transform hover:scale-105">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M12 16.5V3M12 3l-3.75 3.75M12 3l3.75 3.75" />
+        </svg>
+        Release
+      </button>
+      <button id="unreleaseResultsButton" class="flex-1 flex items-center justify-center bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-4 sm:px-6 rounded-lg shadow transition duration-300 ease-in-out transform hover:scale-105">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+        </svg>
+        Unrelease
+      </button>
+    </div>
+  </div>
+
+  <!-- Message box -->
+  <div id="releaseMessage" class="mt-2 text-sm sm:text-base font-medium text-gray-700"></div>
+</section>
+
+
+            <section class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
+                    Student Directory
+                </h2>
+                <div class="mb-4 flex flex-col sm:flex-row gap-4 items-center">
+                    <!-- Reduced search box size using max-w-sm and adjusted flex-grow -->
+                    <input type="text" id="studentSearchInput" placeholder="Search by name, ID, or class..."
+                           class="w-full sm:max-w-sm p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+                    <div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+                        <button id="viewAtRiskButton" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.305 3.07 2.602 3.07h13.196c2.3 0 3.468-1.57 2.602-3.07l-6.593-11.523c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                            </svg>
+                            View At-Risk
+                        </button>
+                        <button id="viewAllStudentsButton" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105 hidden">
+                            Show All Students
+                        </button>
+                        <button id="refreshDataButton" class="bg-gray-700 hover:bg-gray-800 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.181m0 0l-3.181 3.181m0-3.181V7.591m0 0h-.001M6.319 2.879A9.752 9.752 0 005.112 9.497m-1.05 1.05a9.752 9.752 0 0014.28 2.062M21.72 17.585a9.752 9.752 0 00-14.28-2.062" />
+                        </svg>
+                            Refresh Data
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto rounded-xl shadow-lg border border-gray-200">
+                    <table class="min-w-full bg-white rounded-xl">
+                        <thead class="bg-gradient-to-r from-purple-100 to-indigo-100">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tl-xl">Student Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Class</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Avg Score (%)</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tr-xl">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-directory-body" class="divide-y divide-gray-200">
+                            <!-- Student data will be loaded here dynamically by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+
+
+    <!-- Removed: Modal for Add Student -->
+    <!-- Modified: Consolidated Add/Update Exam Result Modal -->
+   <!-- Add / Update Exam Result Modal -->
+<div id="addExamResultModal" class="modal hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="modal-content bg-white rounded-2xl shadow-lg p-6 w-11/12 max-w-md relative">
+        <!-- Close Button -->
+        <span class="close-button absolute top-3 right-3 text-gray-600 hover:text-gray-900 cursor-pointer">&times;</span>
+
+        <h2 class="text-2xl font-bold text-gray-800 mb-4" id="examResultModalTitle">Add New Exam Result</h2>
+
+        <form id="addExamResultForm" action="{% url 'add_exam_result' %}" method="POST">
+            {% csrf_token %}
+            <!-- Hidden inputs for update -->
+            <input type="hidden" id="addEditResultId" name="result_id">
+            <input type="hidden" id="addEditStudentId" name="student_id_for_update">
+
+            <!-- Student Dropdown -->
+            <div class="mb-4">
+                <label for="resultStudentSelect" class="block text-sm font-medium text-gray-700">Select Student</label>
+                <select id="resultStudentSelect" name="student_id" required
+                        class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Select Student</option>
+                    <!-- JS will populate options -->
+                </select>
+            </div>
+
+            <!-- Subject Dropdown -->
+            <div class="mb-4">
+                <label for="resultSubjectSelect" class="block text-sm font-medium text-gray-700">Select Subject</label>
+                <select id="resultSubjectSelect" name="subject_id" required
+                        class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Select Subject</option>
+                    <!-- JS will populate options -->
+                </select>
+            </div>
+
+            <!-- Exam Dropdown -->
+            <div class="mb-4">
+                <label for="resultExamSelect" class="block text-sm font-medium text-gray-700">Select Exam</label>
+                <select id="resultExamSelect" name="exam_id" required
+                        class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Select Exam</option>
+                    <!-- JS will filter based on subject -->
+                </select>
+            </div>
+
+            <!-- Score -->
+            <div class="mb-4">
+                <label for="resultScore" class="block text-sm font-medium text-gray-700">Score (%)</label>
+                <input type="number" id="resultScore" name="score" step="0.1" min="0" max="100" required
+                       class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            <!-- Comment -->
+            <div class="mb-4">
+                <label for="resultComment" class="block text-sm font-medium text-gray-700">Comment on Performance</label>
+                <textarea id="resultComment" name="comment" rows="3"
+                          class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          placeholder="e.g., Excellent effort."></textarea>
+            </div>
+
+            <!-- Buttons -->
+            <div class="flex flex-col gap-2">
+                <button type="submit" id="submitAddExamResultButton"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition duration-300 ease-in-out transform hover:scale-105">
+                    Add Result
+                </button>
+                <button type="submit" id="submitUpdateExamResultButton" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition duration-300 ease-in-out transform hover:scale-105 hidden">
+                    Update Result
+                </button>
+            </div>
+
+            <!-- Feedback Message -->
+            <div id="addExamResultMessage" class="message-box hidden mt-3 text-sm"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    // ---------------- Tab Switching ----------------
+    const tabButtons = document.querySelectorAll(".tab-button");
+    const tabContents = document.querySelectorAll(".tab-content");
+
+    tabButtons.forEach(button => {
+        button.addEventListener("click", () => {
+            const target = button.dataset.tabTarget;
+            tabButtons.forEach(btn => btn.classList.remove("active"));
+            tabContents.forEach(tab => tab.classList.add("hidden"));
+            button.classList.add("active");
+            document.getElementById(target).classList.remove("hidden");
+        });
+    });
+
+    // ---------------- Modal Handling ----------------
+    const modals = document.querySelectorAll(".modal");
+    const openModalButtons = [
+        { btnId: "addExamResultButton", modalId: "addExamResultModal" },
+        { btnId: "addClassButton", modalId: "addClassModal" },
+        { btnId: "addSubjectButton", modalId: "addSubjectModal" },
+        { btnId: "addExamButton", modalId: "addExamModal" }
+    ];
+
+    openModalButtons.forEach(({btnId, modalId}) => {
+        const btn = document.getElementById(btnId);
+        const modal = document.getElementById(modalId);
+        if(btn && modal){
+            btn.addEventListener("click", () => modal.style.display = "flex");
+        }
+    });
+
+    modals.forEach(modal => {
+        const closeBtn = modal.querySelector(".close-button");
+        if(closeBtn){
+            closeBtn.addEventListener("click", () => modal.style.display = "none");
+        }
+        modal.addEventListener("click", (e) => { if(e.target === modal) modal.style.display = "none"; });
+    });
+
+    // ---------------- Student Directory ----------------
+    const tbody = document.getElementById("student-directory-body");
+
+    const students = [
+        {% for student in students %}
+        {
+            id: {{ student.id }},
+            name: "{{ student.first_name }} {{ student.last_name }}",
+            class_name: "{% if student.class_name %}{{ student.class_name }}{% else %}N/A{% endif %}",
+            avg_score: {{ student.avg_score|default:"0" }},
+            at_risk: {% if student.at_risk %}true{% else %}false{% endif %}
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+function populateStudentsTable(filteredStudents = students){
+    tbody.innerHTML = "";
+    filteredStudents.forEach(student => {
+        const row = document.createElement("tr");
+
+        // Determine status
+        let status = "Good standing";
+        if(student.at_risk === true || student.at_risk === "true") {
+            status = "At-Risk";
+            row.classList.add("at-risk-row");
+        } else if(student.avg_score === 0) {
+            // If score is 0 and no exams, mark as Incomplete
+            status = "Incomplete";
+        }
+
+        row.innerHTML = `
+            <td class="px-6 py-4">${student.name}</td>
+            <td class="px-6 py-4">${student.class_name}</td>
+            <td class="px-6 py-4">${student.avg_score}%</td>
+            <td class="px-6 py-4">${status}</td>
+        `;
+        tbody.appendChild(row);
+    });
+    updateMetrics(filteredStudents);
+}
+
+
+function updateMetrics(studentArray){
+    const totalStudents = studentArray.length;
+    const totalScore = studentArray.reduce((sum, s) => sum + parseFloat(s.avg_score), 0);
+    const schoolAverage = totalStudents > 0 ? (totalScore / totalStudents).toFixed(1) : 0;
+
+    const atRiskCount = studentArray.filter(s => s.at_risk === true || s.at_risk === "true").length;
+
+    document.getElementById("totalStudentsMetric").textContent = totalStudents;
+    document.getElementById("schoolAverageMetric").textContent = schoolAverage + "%";
+    document.getElementById("studentsAtRiskMetric").textContent = atRiskCount;
+}
+
+
+    populateStudentsTable();
+
+    // ---------------- Search Functionality ----------------
+    const searchInput = document.getElementById("studentSearchInput");
+    searchInput.addEventListener("input", () => {
+        const query = searchInput.value.toLowerCase();
+        const filtered = students.filter(student => {
+            return student.name.toLowerCase().includes(query) ||
+                   student.class_name.toLowerCase().includes(query) ||
+                   (student.at_risk ? "at-risk" : "safe").includes(query);
+        });
+        populateStudentsTable(filtered);
+    });
+
+    // ---------------- At-Risk Toggle ----------------
+    const viewAtRiskBtn = document.getElementById("viewAtRiskButton");
+    const viewAllBtn = document.getElementById("viewAllStudentsButton");
+
+    viewAtRiskBtn.addEventListener("click", () => {
+        const atRiskStudents = students.filter(s => s.at_risk === true || s.at_risk === "true");
+        populateStudentsTable(atRiskStudents);
+        viewAtRiskBtn.classList.add("hidden");
+        viewAllBtn.classList.remove("hidden");
+    });
+
+    viewAllBtn.addEventListener("click", () => {
+        populateStudentsTable();
+        viewAllBtn.classList.add("hidden");
+        viewAtRiskBtn.classList.remove("hidden");
+    });
+
+    // ---------------- Refresh Button ----------------
+    const refreshBtn = document.getElementById("refreshDataButton");
+    if(refreshBtn){
+        refreshBtn.addEventListener("click", () => location.reload());
+    }
+
+    // ---------------- Add Exam Result Form ----------------
+    const addExamResultForm = document.getElementById("addExamResultForm");
+
+    const studentsList = [
+        {% for student in students %}
+        { id: {{ student.id }}, name: "{{ student.first_name }} {{ student.last_name }}" }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    const subjectsList = [
+        {% for subject in subjects %}
+        { id: {{ subject.id }}, name: "{{ subject.name }}" }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    const examsList = [
+        {% for exam in exams %}
+        { id: {{ exam.id }}, name: "{{ exam.name }}", subject_id: {{ exam.subject.id }} }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    const resultStudentSelect = document.getElementById("resultStudentSelect");
+    const resultSubjectSelect = document.getElementById("resultSubjectSelect");
+    const resultExamSelect = document.getElementById("resultExamSelect");
+
+    // Populate student dropdown
+    studentsList.forEach(s => {
+        const option = document.createElement("option");
+        option.value = s.id;
+        option.textContent = s.name;
+        resultStudentSelect.appendChild(option);
+    });
+
+    // Populate subject dropdown
+    subjectsList.forEach(sub => {
+        const option = document.createElement("option");
+        option.value = sub.id;
+        option.textContent = sub.name;
+        resultSubjectSelect.appendChild(option);
+    });
+
+    // Disable exam select until subject chosen
+    resultExamSelect.disabled = true;
+
+    // Update exams dropdown based on selected subject
+    resultSubjectSelect.addEventListener("change", () => {
+        const selectedSubjectId = parseInt(resultSubjectSelect.value);
+        resultExamSelect.innerHTML = '<option value="">Select Exam</option>';
+        if(!selectedSubjectId){
+            resultExamSelect.disabled = true;
+            return;
+        }
+        resultExamSelect.disabled = false;
+        examsList.filter(e => e.subject_id === selectedSubjectId)
+                 .forEach(e => {
+                     const option = document.createElement("option");
+                     option.value = e.id;
+                     option.textContent = e.name;
+                     resultExamSelect.appendChild(option);
+                 });
+    });
+
+    // ---------------- Submit Form as JSON ----------------
+    if(addExamResultForm){
+        addExamResultForm.addEventListener("submit", function(e){
+            e.preventDefault();
+
+            const studentId = resultStudentSelect.value;
+            const subjectId = resultSubjectSelect.value;
+            const examId = resultExamSelect.value;
+            const score = document.getElementById("resultScore").value;
+            const comment = document.getElementById("resultComment").value;
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            fetch("{% url 'add_exam_result' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken
+                },
+                body: JSON.stringify({
+                    student_id: studentId,
+                    subject_id: subjectId,
+                    exam_id: examId,
+                    score: score,
+                    comment: comment
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const messageBox = document.getElementById("addExamResultMessage");
+                if(data.success){
+                    messageBox.textContent = "Exam Result Added Successfully!";
+                    messageBox.classList.remove("hidden", "error");
+                    messageBox.classList.add("visible", "success");
+                    setTimeout(()=> location.reload(), 1000);
+                } else {
+                    messageBox.textContent = "Failed to add result: " + data.error;
+                    messageBox.classList.remove("hidden", "success");
+                    messageBox.classList.add("visible", "error");
+                }
+            })
+            .catch(err => console.error(err));
+        });
+    }
+
+});
+document.addEventListener("DOMContentLoaded", function() {
+    const releaseBtn = document.getElementById("releaseResultsButton");
+    const unreleaseBtn = document.getElementById("unreleaseResultsButton");
+    const examSelect = document.getElementById("examSelectForRelease");
+    const messageBox = document.getElementById("releaseMessage");
+
+    function sendReleaseRequest(url) {
+        const examId = examSelect.value; // if empty → all exams
+        const fetchUrl = examId ? `${url}?exam_id=${examId}` : url;
+
+        fetch(fetchUrl)
+            .then(res => res.json())
+            .then(data => {
+                if(data.success){
+                    messageBox.textContent = data.message || "Operation successful!";
+                    messageBox.classList.remove("text-red-600");
+                    messageBox.classList.add("text-green-600");
+                } else {
+                    messageBox.textContent = data.error || "Something went wrong.";
+                    messageBox.classList.add("text-red-600");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                messageBox.textContent = "Failed to perform action.";
+                messageBox.classList.add("text-red-600");
+            });
+    }
+
+    releaseBtn.addEventListener("click", () => sendReleaseRequest("{% url 'release_results' %}"));
+    unreleaseBtn.addEventListener("click", () => sendReleaseRequest("{% url 'unrelease_results' %}"));
+});
+
+</script>
+
+
+
+
+</body>
+</html>

@@ -1,0 +1,648 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrightStar-Manage System Data</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the Inter font and specific dashboard elements */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        /* Basic modal styles for pop-up forms */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 1000; /* Sit on top of everything */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if content is too large */
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity for overlay */
+            align-items: center; /* Center vertically */
+            justify-content: center; /* Center horizontally */
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 20px;
+            border-radius: 0.75rem; /* Tailwind's rounded-xl */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* Tailwind's shadow-lg */
+            width: 90%; /* Responsive width */
+            max-width: 600px; /* Max width for larger screens */
+            position: relative;
+        }
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        /* Message box styles for form feedback */
+        .message-box {
+            padding: 1rem;
+            border-radius: 0.5rem; /* rounded-md */
+            margin-top: 1rem;
+            font-weight: 500;
+            text-align: center;
+        }
+        .message-box.success {
+            background-color: #d4edda; /* bg-green-100 */
+            color: #155724; /* text-green-800 */
+            border: 1px solid #c3e6cb; /* border-green-200 */
+        }
+        .message-box.error {
+            background-color: #f8d7da; /* bg-red-100 */
+            color: #721c24; /* text-red-800 */
+            border: 1px solid #f5c6cb; /* border-red-200 */
+        }
+        .message-box.hidden {
+            display: none;
+        }
+        .message-box.visible {
+            display: block;
+        }
+        /* Loading Spinner Styles */
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Style for active tab */
+        .active-tab {
+            border-color: #3B82F6; /* blue-600 */
+            color: #2563EB; /* blue-700 */
+            font-weight: 600;
+        }
+        /* Custom Confirmation Modal Styles */
+        #customConfirmModal .modal-content {
+            max-width: 400px;
+            text-align: center;
+        }
+        #customConfirmModal .modal-content h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+        #customConfirmModal .modal-content p {
+            font-size: 1rem;
+            color: #555;
+            margin-bottom: 1.5rem;
+        }
+        #customConfirmModal .modal-content .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+        #customConfirmModal .modal-content .button-group button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        #customConfirmModal .modal-content .button-group .confirm-btn {
+            background-color: #ef4444; /* red-500 */
+            color: white;
+            border: none;
+        }
+        #customConfirmModal .modal-content .button-group .confirm-btn:hover {
+            background-color: #dc2626; /* red-600 */
+        }
+        #customConfirmModal .modal-content .button-group .cancel-btn {
+            background-color: #e5e7eb; /* gray-200 */
+            color: #374151; /* gray-800 */
+            border: 1px solid #d1d5db; /* gray-300 */
+        }
+        #customConfirmModal .modal-content .button-group .cancel-btn:hover {
+            background-color: #d1d5db; /* gray-300 */
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-100 p-4 font-sans antialiased">
+    <div class="container mx-auto bg-white rounded-xl shadow-xl p-6 md:p-8">
+        <!-- Header Section -->
+        <header class="mb-8 pb-4 border-b-2 border-gray-200">
+            <div class="flex justify-between items-center mb-4">
+                <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800">Admin Panel</h1>
+<button id="backToDashboardButton"
+        onclick="window.location.href='{% url 'admin_dashboard' %}'"
+        class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 flex items-center">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+    </svg>
+    Back to Dashboard
+</button>
+
+
+
+            </div>
+            <p class="text-lg text-gray-600">Manage System Users, Classes, Subjects, Exams, and Results</p>
+        </header>
+        <!-- Navigation Tabs/Sections -->
+        <nav class="mb-8">
+            <ul class="flex flex-wrap -mb-px text-sm font-medium text-center" id="adminTabs">
+                <li class="mr-2">
+                    <a href="#" id="tabUsers" class="inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300 active-tab">Users</a>
+                </li>
+                <li class="mr-2">
+                    <a href="#" id="tabClasses" class="inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300">Classes</a>
+                </li>
+                <li class="mr-2">
+                    <a href="#" id="tabSubjects" class="inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300">Subjects</a>
+                </li>
+                <li class="mr-2">
+                    <a href="#" id="tabExams" class="inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300">Exams</a>
+                </li>
+                <li class="mr-2">
+                    <a href="#" id="tabExamResults" class="inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300">Exam Results</a>
+                </li>
+                <li class="mr-2">
+                    <a href="#" id="tabStudents" class="inline-block p-4 border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300">Students</a>
+                </li>
+            </ul>
+        </nav>
+        <!-- Content Sections -->
+        <div id="contentUsers" class="content-section">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
+                Manage Users
+            </h2>
+            <div class="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4 p-4 bg-gray-50 rounded-lg shadow-inner border border-gray-200">
+                <div class="w-full sm:max-w-xs">
+                    <label for="userRoleFilter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Role:</label>
+                    <select id="userRoleFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="all">All Roles</option>
+                        <option value="admin">Admin</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="student">Student</option>
+                    </select>
+                </div>
+                <div class="w-full sm:max-w-xs">
+                    <label for="userSearchInput" class="block text-sm font-medium text-gray-700 mb-1">Search Users:</label>
+                    <input type="text" id="userSearchInput" placeholder="Search by name or email..." class="block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button id="addUserButton" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 flex items-center w-full sm:w-auto mt-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.72c.563-.075 1.1-.349 1.5-.75L12 9m2.25-4.72A10.5 10.5 0 0012 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c2.247 0 4.312-.89 5.864-2.348A9.76 9.76 0 0022.5 12c0-1.838-.45-3.568-1.238-5.112z" />
+                    </svg>
+                    Add New User
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl shadow-lg border border-gray-200">
+                <table class="min-w-full bg-white rounded-xl">
+                    <thead class="bg-gradient-to-r from-purple-100 to-indigo-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tl-xl">User Account Email</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Role</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tr-xl">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="user-directory-body" class="divide-y divide-gray-200">
+                        <!-- User data will be loaded here dynamically by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="contentClasses" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
+                Manage Classes
+            </h2>
+            <div class="mb-4 flex flex-col md:flex-row justify-between items-center gap-4 p-4 bg-gray-50 rounded-lg shadow-inner border border-gray-200">
+                <div class="w-full sm:max-w-xs">
+                    <label for="classSearchInput" class="block text-sm font-medium text-gray-700 mb-1">Search Classes:</label>
+                    <input type="text" id="classSearchInput" placeholder="Search classes..." class="block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+                <button id="addClassButton" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 flex items-center w-full md:w-auto mt-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Add New Class
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl shadow-lg border border-gray-200">
+                <table class="min-w-full bg-white rounded-xl">
+                    <thead class="bg-gradient-to-r from-purple-100 to-indigo-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tl-xl">Class Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tr-xl">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="class-directory-body" class="divide-y divide-gray-200">
+                        <!-- Class data will be loaded here dynamically by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="contentSubjects" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
+                Manage Subjects
+            </h2>
+            <div class="mb-4 flex flex-col md:flex-row justify-between items-center gap-4 p-4 bg-gray-50 rounded-lg shadow-inner border border-gray-200">
+                <div class="w-full sm:max-w-xs">
+                    <label for="subjectSearchInput" class="block text-sm font-medium text-gray-700 mb-1">Search Subjects:</label>
+                    <input type="text" id="subjectSearchInput" placeholder="Search subjects..." class="block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <button id="addSubjectButton" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 flex items-center w-full md:w-auto mt-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Add New Subject
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl shadow-lg border border-gray-200">
+                <table class="min-w-full bg-white rounded-xl">
+                    <thead class="bg-gradient-to-r from-purple-100 to-indigo-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tl-xl">Subject Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tr-xl">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="subject-directory-body" class="divide-y divide-gray-200">
+                        <!-- Subject data will be loaded here dynamically by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="contentExams" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
+                Manage Exams
+            </h2>
+            <div class="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4 p-4 bg-gray-50 rounded-lg shadow-inner border border-gray-200">
+                <div class="w-full sm:max-w-xs">
+                    <label for="examSubjectFilter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Subject:</label>
+                    <select id="examSubjectFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="all">All Subjects</option>
+                        <!-- Options will be dynamically loaded here -->
+                    </select>
+                </div>
+                <div class="w-full sm:max-w-xs">
+                    <label for="examTypeFilter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Exam Type:</label>
+                    <select id="examTypeFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="all">All Exam Types</option>
+                        <!-- Options will be dynamically loaded here -->
+                    </select>
+                </div>
+                <button id="addExamButton" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 flex items-center w-full sm:w-auto mt-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Add New Exam
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl shadow-lg border border-gray-200">
+                <table class="min-w-full bg-white rounded-xl">
+                    <thead class="bg-gradient-to-r from-purple-100 to-indigo-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tl-xl">Subject</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Exam Type</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Exam Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tr-xl">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="exam-directory-body" class="divide-y divide-gray-200">
+                        <!-- Exam data will be loaded here dynamically by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="contentExamResults" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
+                Manage Exam Results
+            </h2>
+            <div class="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4 p-4 bg-gray-50 rounded-lg shadow-inner border border-gray-200">
+                <div class="w-full sm:max-w-xs">
+                    <label for="examResultSubjectFilter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Subject:</label>
+                    <select id="examResultSubjectFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="all">All Subjects</option>
+                        <!-- Options will be dynamically loaded here -->
+                    </select>
+                </div>
+                <div class="w-full sm:max-w-xs">
+                    <label for="examResultExamTypeFilter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Exam Type:</label>
+                    <select id="examResultExamTypeFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="all">All Exam Types</option>
+                        <!-- Options will be dynamically loaded here -->
+                    </select>
+                </div>
+                <!-- Removed Add New Exam Result Button from here, it's now inside the modal -->
+                <button id="addExamResultButton" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 flex items-center w-full sm:w-auto mt-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Add New Exam Result
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl shadow-lg border border-gray-200">
+                <table class="min-w-full bg-white rounded-xl">
+                    <thead class="bg-gradient-to-r from-purple-100 to-indigo-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tl-xl">Student Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Subject</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Exam Type</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Score</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tr-xl">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="exam-result-directory-body" class="divide-y divide-gray-200">
+                        <!-- Exam Result data will be loaded here dynamically by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- New Content Section for Students -->
+        <div id="contentStudents" class="content-section hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 pb-2 border-b-2 border-gray-200">
+                Manage Students
+            </h2>
+            <div class="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4 p-4 bg-gray-50 rounded-lg shadow-inner border border-gray-200">
+                <div class="w-full sm:max-w-xs">
+                    <label for="studentGenderFilter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Gender:</label>
+                    <select id="studentGenderFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-teal-500 focus:border-teal-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="all">All Genders</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="w-full sm:max-w-xs">
+                    <label for="studentClassFilter" class="block text-sm font-medium text-gray-700 mb-1">Filter by Class:</label>
+                    <select id="studentClassFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-teal-500 focus:border-teal-500 sm:text-sm rounded-md shadow-sm">
+                        <option value="all">All Classes</option>
+                        <!-- Options will be dynamically loaded here -->
+                    </select>
+                </div>
+                <!-- REMOVED: Add New Student Button -->
+            </div>
+            <div class="overflow-x-auto rounded-xl shadow-lg border border-gray-200">
+                <table class="min-w-full bg-white rounded-xl">
+                    <thead class="bg-gradient-to-r from-teal-100 to-cyan-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tl-xl">Student ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Date of Birth</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Gender</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Class</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Parent Email</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider rounded-tr-xl">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-directory-body" class="divide-y divide-gray-200">
+                        <!-- Student data will be loaded here dynamically by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <!-- Modals for Add/Edit User -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2 id="userModalTitle" class="text-2xl font-bold text-gray-800 mb-4">Add New User</h2>
+            <form id="userForm" class="space-y-4">
+                <input type="hidden" id="userId" name="user_id">
+                <div>
+                    <label for="userFirstName" class="block text-sm font-medium text-gray-700">First Name</label>
+                    <input type="text" id="userFirstName" name="first_name" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="userLastName" class="block text-sm font-medium text-gray-700">Last Name</label>
+                    <input type="text" id="userLastName" name="last_name" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="userEmail" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="userEmail" name="email" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="userPassword" class="block text-sm font-medium text-gray-700">Password (Leave blank to keep current)</label>
+                    <input type="password" id="userPassword" name="password" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="userRole" class="block text-sm font-medium text-gray-700">Role</label>
+                    <select id="userRole" name="role" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Role</option>
+                        <option value="admin">Admin</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="student">Student</option>
+                    </select>
+                </div>
+                <!-- NEW TEACHER-SPECIFIC FIELDS - Modified for single subject assignment -->
+                <div id="userSubjectsDiv" class="hidden">
+                    <label for="userSubjectsSelect" class="block text-sm font-medium text-gray-700">Assigned Subject (for Teachers)</label>
+                    <select id="userSubjectsSelect" name="assigned_subject" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <!-- END NEW TEACHER-SPECIFIC FIELDS -->
+                <!-- NEW STUDENT-SPECIFIC FIELDS - Initially Hidden -->
+                <div id="userDOBDiv" class="hidden">
+                    <label for="userDOB" class="block text-sm font-medium text-gray-700">Date of Birth</label>
+                    <input type="date" id="userDOB" name="date_of_birth" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div id="userGenderDiv" class="hidden">
+                    <label for="userGender" class="block text-sm font-medium text-gray-700">Gender</label>
+                    <select id="userGender" name="gender" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div id="userClassDiv" class="hidden">
+                    <label for="userClassSelect" class="block text-sm font-medium text-gray-700">Class</label>
+                    <select id="userClassSelect" name="class_id" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Class</option>
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <div id="userParentEmailDiv" class="hidden">
+                    <label for="userParentEmail" class="block text-sm font-medium text-gray-700">Parent Email</label>
+                    <input type="email" id="userParentEmail" name="parent_email" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <!-- END NEW STUDENT-SPECIFIC FIELDS -->
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition duration-300 ease-in-out transform hover:scale-105">Save User</button>
+                <div id="userMessage" class="message-box hidden"></div>
+            </form>
+        </div>
+    </div>
+    <!-- Modals for Add/Edit Class -->
+    <div id="classModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2 id="classModalTitle" class="text-2xl font-bold text-gray-800 mb-4">Add New Class</h2>
+            <form id="classForm" class="space-y-4">
+                <input type="hidden" id="classId" name="class_id">
+                <div>
+                    <label for="className" class="block text-sm font-medium text-gray-700">Class Name</label>
+                    <input type="text" id="className" name="class_name" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500">
+                </div>
+                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition duration-300 ease-in-out transform hover:scale-105">Save Class</button>
+                <div id="classMessage" class="message-box hidden"></div>
+            </form>
+        </div>
+    </div>
+    <!-- Modals for Add/Edit Subject -->
+    <div id="subjectModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2 id="subjectModalTitle" class="text-2xl font-bold text-gray-800 mb-4">Add New Subject</h2>
+            <form id="subjectForm" class="space-y-4">
+                <input type="hidden" id="subjectId" name="subject_id">
+                <div>
+                    <label for="subjectName" class="block text-sm font-medium text-gray-700">Subject Name</label>
+                    <input type="text" id="subjectName" name="subject_name" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition duration-300 ease-in-out transform hover:scale-105">Save Subject</button>
+                <div id="subjectMessage" class="message-box hidden"></div>
+            </form>
+        </div>
+    </div>
+    <!-- Modals for Add/Edit Exam -->
+    <div id="examModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2 id="examModalTitle" class="text-2xl font-bold text-gray-800 mb-4">Add New Exam</h2>
+            <form id="examForm" class="space-y-4">
+                <input type="hidden" id="examId" name="exam_id">
+                <div>
+                    <label for="examSubjectSelect" class="block text-sm font-medium text-gray-700">Subject</label>
+                    <select id="examSubjectSelect" name="subject_id" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="">Select Subject</option>
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <div>
+                    <label for="examType" class="block text-sm font-medium text-gray-700">Exam Type</label>
+                    <select id="examType" name="exam_name" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="">Select Exam Type</option>
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <div>
+                    <label for="examDate" class="block text-sm font-medium text-gray-700">Exam Date</label>
+                    <input type="date" id="examDate" name="exam_date" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition duration-300 ease-in-out transform hover:scale-105">Save Exam</button>
+                <div id="examMessage" class="message-box hidden"></div>
+            </form>
+        </div>
+    </div>
+    <!-- Modals for Add/Edit Exam Result -->
+    <div id="examResultModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2 id="examResultModalTitle" class="text-2xl font-bold text-gray-800 mb-4">Add New Exam Result</h2>
+            <form id="examResultForm" class="space-y-4">
+                <input type="hidden" id="examResultId" name="result_id">
+                <div>
+                    <label for="resultStudentSelect" class="block text-sm font-medium text-gray-700">Student</label>
+                    <select id="resultStudentSelect" name="student_id" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                        <option value="">Select Student</option>
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <div>
+                    <label for="resultSubjectSelect" class="block text-sm font-medium text-gray-700">Subject</label>
+                    <select id="resultSubjectSelect" name="subject_id" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                        <option value="">Select Subject</option>
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <div>
+                    <label for="resultExamSelect" class="block text-sm font-medium text-gray-700">Exam</label>
+                    <select id="resultExamSelect" name="exam_id" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                        <option value="">Select Exam</option>
+                        <!-- Options populated by JS based on subject -->
+                    </select>
+                </div>
+                <div>
+                    <label for="resultScore" class="block text-sm font-medium text-gray-700">Score</label>
+                    <input type="number" id="resultScore" name="score" step="0.1" min="0" max="100" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                </div>
+                <div class="flex items-center">
+                    <input type="checkbox" id="resultIsReleased" name="is_released" value="1" class="h-4 w-4 text-yellow-600 focus:ring-yellow-500 border-gray-300 rounded">
+                    <label for="resultIsReleased" class="ml-2 block text-sm text-gray-900">Release Result</label>
+                </div>
+                <button type="submit" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition duration-300 ease-in-out transform hover:scale-105">Save Exam Result</button>
+                <div id="examResultMessage" class="message-box hidden"></div>
+            </form>
+        </div>
+    </div>
+    <!-- Modals for Add/Edit Student -->
+    <div id="studentModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2 id="studentModalTitle" class="text-2xl font-bold text-gray-800 mb-4">Add New Student</h2>
+            <form id="studentForm" class="space-y-4">
+                <input type="hidden" id="studentId" name="student_id">
+                <div>
+                    <label for="studentFirstName" class="block text-sm font-medium text-gray-700">First Name</label>
+                    <input type="text" id="studentFirstName" name="first_name" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label for="studentLastName" class="block text-sm font-medium text-gray-700">Last Name</label>
+                    <input type="text" id="studentLastName" name="last_name" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label for="studentDOB" class="block text-sm font-medium text-gray-700">Date of Birth</label>
+                    <input type="date" id="studentDOB" name="date_of_birth" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label for="studentGender" class="block text-sm font-medium text-gray-700">Gender</label>
+                    <select id="studentGender" name="gender" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="studentClassSelect" class="block text-sm font-medium text-gray-700">Class</label>
+                    <select id="studentClassSelect" name="class_id" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="">Select Class</option>
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <div>
+                    <label for="studentParentEmail" class="block text-sm font-medium text-gray-700">Parent Email</label>
+                    <input type="email" id="studentParentEmail" name="parent_email" class="mt-1 block w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-md shadow-md transition duration-300 ease-in-out transform hover:scale-105">Save Student</button>
+                <div id="studentMessage" class="message-box hidden"></div>
+            </form>
+        </div>
+    </div>
+    <!-- Custom Confirmation Modal -->
+    <div id="customConfirmModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="customConfirmClose">&times;</span>
+            <h3 id="customConfirmTitle">Confirm Action</h3>
+            <p id="customConfirmMessage"></p>
+            <div class="button-group">
+                <button id="customConfirmCancel" class="cancel-btn">Cancel</button>
+                <button id="customConfirmOK" class="confirm-btn">Confirm</button>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

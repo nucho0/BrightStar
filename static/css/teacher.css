@@ -1,0 +1,100 @@
+ body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            background-color: #f8fafc; /* Lightest gray background */
+        }
+        /* Enhanced section header styling */
+        .section-header {
+            background-image: linear-gradient(to right, #e0f2fe, #bfdbfe); /* Light blue gradient */
+            padding: 1.25rem 1.5rem; /* Increased padding */
+            border-radius: 0.75rem; /* More rounded corners */
+            margin-bottom: 2rem; /* More space below header */
+            font-size: 1.75rem; /* Larger font size */
+            font-weight: 800; /* Extra bold */
+            color: #1e40af; /* Darker blue text */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); /* Subtle shadow */
+            text-align: center; /* Center align header text */
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        @media (min-width: 640px) {
+            .input-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1.5rem;
+            }
+        }
+        /* Basic modal styles for pop-up forms */
+        .modal {
+            display: none; /* IMPORTANT: Default to hidden. JavaScript will change to 'flex' when opened. */
+            position: fixed; /* Stay in place */
+            z-index: 1000; /* Sit on top of everything */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if content is too large */
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity for overlay */
+            align-items: center; /* Center vertically */
+            justify-content: center; /* Center horizontally */
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto; /* Auto margins for centering */
+            padding: 24px; /* Increased padding */
+            border-radius: 1rem; /* More rounded corners */
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); /* Deeper shadow */
+            width: 90%; /* Responsive width */
+            max-width: 500px; /* Max width for larger screens */
+            position: relative; /* For absolute positioning of close button */
+        }
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            color: #9ca3af; /* Gray-400 */
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.2s ease-in-out;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: #1f2937; /* Gray-800 */
+        }
+        /* Message box styles for form feedback */
+        .message-box {
+            padding: 1rem;
+            border-radius: 0.5rem; /* rounded-md */
+            margin-top: 1rem;
+            font-weight: 500;
+            text-align: center;
+        }
+        .message-box.success {
+            background-color: #d4edda; /* bg-green-100 */
+            color: #155724; /* text-green-800 */
+            border: 1px solid #c3e6cb; /* border-green-200 */
+        }
+        .message-box.error {
+            background-color: #f8d7da; /* bg-red-100 */
+            color: #721c24; /* text-red-800 */
+            border: 1px solid #f5c6cb; /* border-red-200 */
+        }
+        .message-box.hidden {
+            display: none;
+        }
+        .message-box.visible {
+            display: block;
+        }
+        .at-risk-row {
+            background-color: #fee2e2; /* Light red background for at-risk students */
+        }
+        /* New style for at-risk subjects in detailed view */
+        .at-risk-subject-row {
+            background-color: #ffedd5; /* Light orange/peach background */
+        }

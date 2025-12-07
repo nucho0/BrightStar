@@ -1,0 +1,537 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrightStar-Teacher's Dashboard</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- CSRF token meta for JS fetch() helper -->
+    <meta name="csrf-token" content="{{ csrf_token }}">
+
+    <style>
+        /* (copied your CSS unchanged) */
+        /* Make summary rows hoverable */
+#summaryExamTableBody tr {
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+#summaryExamTableBody tr:hover {
+    background-color: #e0f2fe; /* light blue hover effect */
+}
+
+/* Highlight at-risk subjects in detailed table */
+#detailedExamTableBody tr.at-risk-subject-row {
+    background-color: #fee2e2;
+}
+
+        body { font-family: 'Inter', sans-serif; margin: 0; padding: 0; box-sizing: border-box; background-color: #f8fafc; }
+        .section-header { background-image: linear-gradient(to right, #e0f2fe, #bfdbfe); padding: 1.25rem 1.5rem; border-radius: 0.75rem; margin-bottom: 2rem; font-size: 1.75rem; font-weight: 800; color: #1e40af; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); text-align: center; }
+        .input-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        @media (min-width: 640px) { .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; } }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); align-items: center; justify-content: center; }
+        .modal-content { background-color: #fefefe; margin: auto; padding: 24px; border-radius: 1rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); width: 90%; max-width: 500px; position: relative; }
+        .close-button { position: absolute; top: 10px; right: 15px; color: #9ca3af; font-size: 28px; font-weight: bold; cursor: pointer; transition: color 0.2s ease-in-out; }
+        .close-button:hover, .close-button:focus { color: #1f2937; }
+        .message-box { padding: 1rem; border-radius: 0.5rem; margin-top: 1rem; font-weight: 500; text-align: center; }
+        .message-box.success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .message-box.error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .message-box.hidden { display: none; }
+        .message-box.visible { display: block; }
+        .at-risk-row { background-color: #fee2e2; }
+        .at-risk-subject-row { background-color: #ffedd5; }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-100 p-4 font-sans antialiased">
+    <div class="max-w-5xl mx-auto bg-white rounded-xl shadow-2xl p-6 md:p-8 border border-gray-200">
+
+        <!-- Teacher Header Section -->
+        <header id="teacher-header-section" class="mb-10 pb-6 border-b border-gray-200"><div class="relative bg-gradient-to-br from-green-500 to-teal-600 text-white p-6 rounded-xl shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between">
+    <div class="text-4xl md:text-5xl font-extrabold leading-tight mb-4 sm:mb-0">
+        Welcome, Teacher!
+    </div>
+
+    <a href="{% url 'logout' %}" id="logoutButton" class="bg-white text-green-700 hover:bg-gray-100 font-bold py-2 px-4 rounded-lg shadow-md flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105">
+        <!-- SVG -->
+        Logout
+    </a>
+</div>
+
+
+            <p class="text-xl text-gray-700 mt-4 font-medium">Your Classroom Performance Overview</p>
+            <div class="mt-4 text-gray-600 text-base">
+                Logged in as: <span id="loggedInUserEmail" class="font-semibold text-green-800">{{ request.user.email }}</span>
+                (<span id="loggedInUserRole" class="font-semibold text-teal-800 capitalize">{{ user_role }}</span>)
+            </div>
+        </header>
+
+        <!-- Quick Actions Section -->
+        <section class="mb-10">
+            <h2 class="section-header">Quick Actions</h2>
+            <div id="quick-actions-section" class="flex flex-col sm:flex-row flex-wrap justify-center gap-6">
+                <button id="addExamResultButton" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
+                    <!-- svg + text -->
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3V2.25" />
+                    </svg>
+                    Add Exam Result (Modal)
+                </button>
+
+                <button id="refreshDataButton" class="bg-gray-700 hover:bg-gray-800 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-gray-600 focus:ring-offset-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.181m0 0l-3.181 3.181m0-3.181V7.591m0 0h-.001M6.319 2.879A9.752 9.752 0 005.112 9.497m-1.05 1.05a9.752 9.752 0 0014.28 2.062M21.72 17.585a9.752 9.752 0 00-14.28-2.062" />
+                    </svg>
+                    Refresh Data
+                </button>
+            </div>
+        </section>
+
+        <!-- Add / Update Student Marks Section -->
+        <section class="mb-10 p-6 bg-blue-50 rounded-xl shadow-lg border border-blue-200">
+            <h2 class="section-header">Add Student Marks</h2>
+            <form id="addUpdateMarkForm" class="space-y-6">
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="studentSelect" class="block text-sm font-medium text-gray-700">Select Student</label>
+                        <select id="studentSelect" name="student_id" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out">
+                            <option value="">Select Student</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="subjectSelect" class="block text-sm font-medium text-gray-700">Select Subject</label>
+                        <select id="subjectSelect" name="subject_id" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out">
+                            <option value="">Select Subject</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="examSelect" class="block text-sm font-medium text-gray-700">Select Exam Type</label>
+                        <select id="examSelect" name="exam_id" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out">
+                            <option value="">Select Exam</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="marks" class="block text-sm font-medium text-gray-700">Marks (%)</label>
+                        <input type="number" id="marks" name="score" min="0" max="100" step="0.1" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="comment" class="block text-sm font-medium text-gray-700">Comment</label>
+                    <textarea id="comment" name="comment" rows="3" class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out" placeholder="e.g., Needs improvement in algebra, Excellent effort."></textarea>
+                </div>
+
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Add Marks
+                </button>
+                <div id="addUpdateMarkMessage" class="message-box hidden"></div>
+            </form>
+        </section>
+
+       <!-- Student Performance Summary -->
+<section id="studentSummarySection" class="p-8 bg-purple-50 rounded-xl shadow-lg border border-purple-200">
+    <h2 class="section-header">Student Performance Summary</h2>
+
+    <!-- Filters for summary table -->
+    <div class="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="input-group w-full">
+            <label for="filterStudentNameId" class="block text-sm font-medium text-gray-700">Filter by Student Name / ID</label>
+            <input type="text" id="filterStudentNameId" placeholder="Search by name or ID"
+                   class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 transition duration-150 ease-in-out">
+        </div>
+        <div class="input-group w-full">
+            <label for="filterStatus" class="block text-sm font-medium text-gray-700">Filter by Status</label>
+            <select id="filterStatus"
+                    class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 transition duration-150 ease-in-out">
+                <option value="">All</option>
+                <option value="Pass">Pass</option>
+                <option value="Fail">Fail</option>
+                <option value="No Results">No Results</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Summary table -->
+    <div id="summaryTableContainer" class="overflow-x-auto rounded-xl shadow-lg border border-gray-200 mb-6">
+        <table class="min-w-full bg-white rounded-xl">
+            <thead class="bg-gray-100 border-b border-gray-200">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider rounded-tl-xl">Student Name</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Overall Average Marks (%)</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider rounded-tr-xl">Status</th>
+                </tr>
+            </thead>
+            <tbody id="summaryExamTableBody" class="divide-y divide-gray-100"></tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Detailed table container (hidden initially) -->
+<div id="detailedTableContainer" class="overflow-x-auto p-4 bg-white rounded-xl shadow-lg border border-gray-200 mt-6 hidden">
+
+    <button id="backToSummaryBtn" class="mb-4 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg shadow-sm flex items-center transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+        </svg>
+        Back to Summary
+    </button>
+
+    <div class="mb-4 w-full sm:w-64">
+        <label for="filterExamTypeDetail" class="block text-sm font-medium text-gray-700">Filter Exam Type</label>
+        <select id="filterExamTypeDetail" class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500">
+            <option value="">All Exam Types</option>
+        </select>
+    </div>
+
+    <h3 class="text-xl font-bold mb-4">
+        Details for <span id="detailedStudentName">Student Name</span>
+    </h3>
+
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-100">
+                <tr>
+                    <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Subject</th>
+                    <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Exam Type</th>
+                    <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Marks (%)</th>
+                    <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Comment</th>
+                    <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date</th>
+                    <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                </tr>
+            </thead>
+            <tbody id="detailedExamTableBody" class="divide-y divide-gray-100 text-sm">
+                <!-- Table rows populated dynamically -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+
+
+    </div>
+
+    <!-- Modals (unchanged) -->
+    <div id="addExamResultModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Add Exam Result</h2>
+            <form id="addExamResultFormModal" class="space-y-6">
+                <div>
+                    <label for="modalResultStudentSelect" class="block text-sm font-medium text-gray-700">Select Student</label>
+                    <select id="modalResultStudentSelect" name="student_id" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 ease-in-out"></select>
+                </div>
+                <div>
+                    <label for="modalResultSubjectSelect" class="block text-sm font-medium text-gray-700">Select Subject</label>
+                    <select id="modalResultSubjectSelect" name="subject_id" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 ease-in-out"></select>
+                </div>
+                <div>
+                    <label for="modalResultExamSelect" class="block text-sm font-medium text-gray-700">Select Exam</label>
+                    <select id="modalResultExamSelect" name="exam_id" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 ease-in-out"></select>
+                </div>
+                <div>
+                    <label for="modalResultScore" class="block text-sm font-medium text-gray-700">Score</label>
+                    <input type="number" id="modalResultScore" name="score" step="0.1" min="0" max="100" required class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 ease-in-out">
+                </div>
+                <div>
+                    <label for="modalResultComment" class="block text-sm font-medium text-gray-700">Comment on Performance</label>
+                    <textarea id="modalResultComment" name="comment" rows="3" class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition duration-150 ease-in-out" placeholder="e.g., Needs improvement in algebra, Excellent effort."></textarea>
+                </div>
+                <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Add Result
+                </button>
+                <div id="addExamResultMessageModal" class="message-box hidden"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Your existing JS will be loaded from static. I recommend moving inline scripts into this single file. -->
+    <script src=""></script>
+
+    <!-- Helper for CSRF when using fetch() from your existing JS (if you didn't already include one) -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    // --------------------------
+    // Helper: Fetch with CSRF
+    // --------------------------
+    async function djangoFetch(url, opts = {}) {
+        const headers = opts.headers || {};
+        headers['X-CSRFToken'] = csrfToken;
+        headers['X-Requested-With'] = 'XMLHttpRequest';
+        opts.headers = headers;
+        return fetch(url, opts);
+    }
+
+    // --------------------------
+    // DOM Elements
+    // --------------------------
+    const studentSelect = document.getElementById("studentSelect");
+    const subjectSelect = document.getElementById("subjectSelect");
+    const examSelect = document.getElementById("examSelect");
+    const marksInput = document.getElementById("marks");
+    const commentInput = document.getElementById("comment");
+    const addUpdateForm = document.getElementById("addUpdateMarkForm");
+    const summaryBody = document.getElementById("summaryExamTableBody");
+    const messageBox = document.getElementById("addUpdateMarkMessage");
+
+    const modal = document.getElementById("addExamResultModal");
+    const modalClose = modal.querySelector(".close-button");
+    const modalForm = document.getElementById("addExamResultFormModal");
+    const modalStudentSelect = document.getElementById("modalResultStudentSelect");
+    const modalSubjectSelect = document.getElementById("modalResultSubjectSelect");
+    const modalExamSelect = document.getElementById("modalResultExamSelect");
+    const modalScore = document.getElementById("modalResultScore");
+    const modalComment = document.getElementById("modalResultComment");
+    const modalMessageBox = document.getElementById("addExamResultMessageModal");
+
+    const addExamResultBtn = document.getElementById("addExamResultButton");
+    const refreshDataBtn = document.getElementById("refreshDataButton");
+
+    const searchInput = document.getElementById("filterStudentNameId");
+    const statusFilter = document.getElementById("filterStatus");
+
+    const detailSection = document.getElementById("detailedTableContainer");
+    const detailedBody = document.getElementById("detailedExamTableBody");
+    const backToSummaryBtn = document.getElementById("backToSummaryBtn");
+    const detailStudentName = document.getElementById("detailedStudentName");
+    const filterDetailSelect = document.getElementById("filterExamTypeDetail");
+    const summarySection = document.getElementById("studentSummarySection");
+
+    // --------------------------
+    // Populate <select> options
+    // --------------------------
+    function populateSelect(selectEl, items) {
+        selectEl.innerHTML = '';
+        if (!items || items.length === 0) return;
+        items.forEach(i => {
+            const opt = document.createElement("option");
+            opt.value = i.id;
+            opt.textContent = i.name;
+            selectEl.appendChild(opt);
+        });
+        if (items.length === 1) selectEl.value = items[0].id;
+    }
+
+    // --------------------------
+    // Populate summary table
+    // --------------------------
+    function populateSummary(summary) {
+        summaryBody.innerHTML = "";
+        summary.forEach(s => {
+            const avgScore = Number(s.avg_score) || 0;
+            const tr = document.createElement("tr");
+            tr.dataset.studentId = s.student_id;
+            tr.dataset.status = s.status.toLowerCase();
+            tr.innerHTML = `
+                <td class="px-6 py-3">${s.student_name}</td>
+                <td class="px-6 py-3">${avgScore.toFixed(2)}</td>
+                <td class="px-6 py-3">${s.status}</td>
+            `;
+            summaryBody.appendChild(tr);
+
+            // Click row to show detail
+            tr.addEventListener("click", () => window.showStudentDetail(s.student_id, s.student_name));
+        });
+        filterSummaryTable();
+    }
+
+    // --------------------------
+    // Filter summary table
+    // --------------------------
+    function filterSummaryTable() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const statusTerm = statusFilter ? statusFilter.value.toLowerCase() : "";
+        Array.from(summaryBody.rows).forEach(row => {
+            const studentName = row.cells[0].textContent.toLowerCase();
+            const studentId = row.dataset.studentId.toLowerCase();
+            const status = row.dataset.status.toLowerCase();
+            const matchesSearch = studentName.includes(searchTerm) || studentId.includes(searchTerm);
+            const matchesStatus = !statusTerm || status === statusTerm;
+            row.style.display = (matchesSearch && matchesStatus) ? "" : "none";
+        });
+    }
+
+    if (searchInput) searchInput.addEventListener("input", filterSummaryTable);
+    if (statusFilter) statusFilter.addEventListener("change", filterSummaryTable);
+
+    // --------------------------
+    // Show detailed student data
+    // --------------------------
+    window.showStudentDetail = async function(studentId, studentName) {
+        // Hide summary, show detail
+        summarySection.classList.add("hidden");
+        detailSection.classList.remove("hidden");
+        detailStudentName.textContent = studentName;
+        detailedBody.innerHTML = `<tr><td colspan="6" class="text-center py-4">Loading...</td></tr>`;
+
+        try {
+            const res = await fetch(`/api/student-detail/${studentId}/`);
+            const data = await res.json();
+
+            detailedBody.innerHTML = "";
+            if (!data.results.length) {
+                detailedBody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-gray-500">No results found</td></tr>`;
+                return;
+            }
+
+            data.results.forEach(r => {
+                const tr = document.createElement("tr");
+                if (r.status.toLowerCase() === "fail") tr.classList.add("at-risk-subject-row");
+                tr.innerHTML = `
+                    <td class="px-6 py-3">${r.subject}</td>
+                    <td class="px-6 py-3">${r.exam}</td>
+                    <td class="px-6 py-3">${r.score}</td>
+                    <td class="px-6 py-3">${r.comment || ''}</td>
+                    <td class="px-6 py-3">${r.date}</td>
+                    <td class="px-6 py-3">${r.status}</td>
+                `;
+                detailedBody.appendChild(tr);
+            });
+
+            populateExamTypeFilter(data.results);
+
+        } catch (err) {
+            console.error(err);
+            detailedBody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-red-500">Failed to load details</td></tr>`;
+        }
+    };
+
+    // --------------------------
+    // Back to summary button
+    // --------------------------
+    if (backToSummaryBtn) {
+        backToSummaryBtn.addEventListener("click", () => {
+            detailSection.classList.add("hidden");
+            summarySection.classList.remove("hidden");
+        });
+    }
+
+    // --------------------------
+    // Populate exam type filter dropdown
+    // --------------------------
+    function populateExamTypeFilter(results) {
+        if (!filterDetailSelect) return;
+        filterDetailSelect.innerHTML = `<option value="">All Exam Types</option>
+                                         <option value="at-risk-subjects">Only At-Risk Subjects</option>`;
+        const types = [...new Set(results.map(r => r.exam))];
+        types.forEach(t => {
+            const opt = document.createElement("option");
+            opt.value = t;
+            opt.textContent = t;
+            filterDetailSelect.appendChild(opt);
+        });
+    }
+
+    if (filterDetailSelect) {
+        filterDetailSelect.addEventListener("change", () => {
+            const filterVal = filterDetailSelect.value.toLowerCase();
+            Array.from(detailedBody.rows).forEach(row => {
+                const examType = row.cells[1].textContent.toLowerCase();
+                const status = row.cells[5].textContent.toLowerCase();
+                if (!filterVal) {
+                    row.style.display = "";
+                } else if (filterVal === "at-risk-subjects") {
+                    row.style.display = (status === "fail") ? "" : "none";
+                } else {
+                    row.style.display = (examType === filterVal) ? "" : "none";
+                }
+            });
+        });
+    }
+
+    // --------------------------
+    // Add/Update Marks
+    // --------------------------
+    async function handleAddUpdate(form, messageEl, student, subject, exam, score, comment) {
+        try {
+            if (!student || !subject || !exam || !score) {
+                messageEl.textContent = "Please fill all required fields.";
+                messageEl.className = "message-box error visible";
+                return;
+            }
+            const res = await djangoFetch("/teacher/api/add-exam-result/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ student_id: student, subject_id: subject, exam_id: exam, score, comment })
+            });
+            const data = await res.json();
+            if (data.success) {
+                messageEl.textContent = data.message || "Marks added successfully!";
+                messageEl.className = "message-box success visible";
+                fetchTeacherData();
+                form.reset();
+            } else {
+                messageEl.textContent = data.error || "Failed to add marks.";
+                messageEl.className = "message-box error visible";
+            }
+        } catch (err) {
+            console.error(err);
+            messageEl.textContent = "Error adding marks.";
+            messageEl.className = "message-box error visible";
+        }
+    }
+
+    addUpdateForm.addEventListener("submit", e => {
+        e.preventDefault();
+        handleAddUpdate(addUpdateForm, messageBox, studentSelect.value, subjectSelect.value, examSelect.value, marksInput.value, commentInput.value);
+    });
+
+    modalForm.addEventListener("submit", e => {
+        e.preventDefault();
+        handleAddUpdate(modalForm, modalMessageBox, modalStudentSelect.value, modalSubjectSelect.value, modalExamSelect.value, modalScore.value, modalComment.value);
+    });
+
+    addExamResultBtn.addEventListener("click", () => modal.style.display = "flex");
+    modalClose.addEventListener("click", () => modal.style.display = "none");
+    window.addEventListener("click", e => { if (e.target === modal) modal.style.display = "none"; });
+
+    // --------------------------
+    // Fetch teacher data
+    // --------------------------
+    async function fetchTeacherData() {
+        try {
+            const res = await djangoFetch("/teacher/api/students-subjects/");
+            const data = await res.json();
+            populateSelect(studentSelect, data.students);
+            populateSelect(subjectSelect, data.subjects);
+            populateSelect(examSelect, data.exams);
+            populateSelect(modalStudentSelect, data.students);
+            populateSelect(modalSubjectSelect, data.subjects);
+            populateSelect(modalExamSelect, data.exams);
+            populateSummary(data.summary);
+        } catch (err) {
+            console.error(err);
+            alert("Failed to fetch dashboard data.");
+        }
+    }
+
+    refreshDataBtn.addEventListener("click", () => {
+    location.reload();
+});
+
+
+    // --------------------------
+    // Initial load
+    // --------------------------
+    fetchTeacherData();
+});
+</script>
+
+
+
+</body>
+</html>

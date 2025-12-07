@@ -1,0 +1,88 @@
+body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            background-image: url("../images/report.jpeg");
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-attachment: fixed;
+            /* Added a subtle fallback background color to prevent a blank flash while image loads. */
+            /* Optimizing 'back.jpg' (reducing file size, proper dimensions) is crucial for instant loading. */
+            background-color: rgba(240, 240, 240, 0.5); /* Very light grey with transparency */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .login-container {
+
+            background-color: rgba(255, 255, 255, 0.5);
+            padding: 2.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 420px;
+            border: 1px solid rgba(255, 255, 255, 0.2); /* Subtle bor
+            -webkit-backdrop-filter: blur(5px); /* Frosted glass effect */
+            backdrop-filter: blur(5px);
+            animation: fadeIn 1s ease-out forwards; /* Fade-in animation on load */
+        }
+        /* Styling for input fields */
+        .input-field {
+            display: block;
+            width: 100%;
+            padding: 0.85rem;
+            border: 1px solid #d1d5db; /* Light gray border */
+            border-radius: 0.5rem; /* Rounded corners for inputs */
+            box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.06); /* Subtle inner shadow */
+            font-size: 1rem;
+            line-height: 1.5rem;
+            color: #374151; /* Darker text color */
+            transition: all 0.3s ease-in-out; /* Smooth transitions for focus effects */
+            background-color: #f9fafb; /* Slightly off-white background */
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #6366f1; /* Indigo border on focus */
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.3); /* Ring shadow on focus */
+            background-color: #ffffff; /* White background on focus */
+        }
+        /* Styling for message box (success/error) */
+        .message-box {
+            padding: 0.75rem;
+            border-radius: 0.375rem;
+            margin-top: 1rem;
+            text-align: center;
+            font-weight: 500;
+            opacity: 0; /* Hidden by default */
+            transform: translateY(10px); /* Slightly offset for animation */
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out; /* Smooth appearance */
+        }
+        .message-box.visible {
+            opacity: 1; /* Make visible */
+            transform: translateY(0); /* Move to final position */
+        }
+        .message-box.error {
+            background-color: #fee2e2; /* Light red background for errors */
+            color: #ef4444; /* Red text for errors */
+            border: 1px solid #fca5a5; /* Red border for errors */
+        }
+        .message-box.success {
+            background-color: #d1fae5; /* Light green background for success */
+            color: #059669; /* Green text for success */
+            border: 1px solid #a7f3d0; /* Green border for success */
+        }
+
+        /* Keyframe animation for the login container */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }

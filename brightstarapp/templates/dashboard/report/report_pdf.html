@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Reports PDF</title>
+  <style>
+    /* Inline CSS for WeasyPrint. Keep it simpler for stable PDF rendering. */
+    body { font-family: DejaVu Sans, Helvetica, Arial, sans-serif; font-size: 12px; }
+    .report-card { width: 100%; page-break-inside: avoid; margin-bottom: 20px; border: 1px solid #ddd; padding: 12px; border-radius: 8px; }
+    .header { text-align: center; margin-bottom: 12px; }
+    .header h1 { margin: 0; font-size: 18px; }
+    .info { background: #f0f8ff; padding: 8px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 10px;}
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: center; font-size: 11px; }
+    .summary { background: #f8fbff; padding: 8px; margin-top: 8px; }
+    .feedback { border-top: 1px dashed #aaa; padding-top: 8px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  {% for rep in reports %}
+    <div class="report-card">
+      <div class="header">
+        <h1>Umoja Schools</h1>
+        <div>Student Term Report Card</div>
+      </div>
+
+      <div class="info">
+        <div><strong>Student Name:</strong> {{ rep.student.first_name }} {{ rep.student.last_name }}</div>
+        <div><strong>Student ID:</strong> {{ rep.student.user.username }}</div>
+        <div><strong>Class:</strong> {{ rep.class }}</div>
+        <div><strong>Parent Email:</strong> {{ rep.parent_email }}</div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Subject</th>
+            {% for et in rep.exam_types %}
+              <th>{{ et }}</th>
+            {% endfor %}
+            <th>Total</th>
+            <th>Average</th>
+            <th>Grade</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rep.subject_rows %}
+            <tr>
+              <td>{{ row.subject }}</td>
+              {% for s in row.scores %}
+                <td>{{ s }}</td>
+              {% endfor %}
+              <td>{{ row.total }}</td>
+              <td>{{ row.avg }}</td>
+              <td>{{ row.grade }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="summary">
+        {% for et, val in rep.overall_exam_type_averages.items %}
+          <div><strong>{{ et }} Average:</strong> {{ val }}</div>
+        {% endfor %}
+        <div><strong>Overall Term Average:</strong> {{ rep.overall_avg }}</div>
+      </div>
+
+      <div class="feedback">
+        <strong>Teacher's Feedback:</strong> {{ rep.feedback }}
+      </div>
+    </div>
+    <div style="page-break-after: always;"></div>
+  {% endfor %}
+</body>
+</html>
