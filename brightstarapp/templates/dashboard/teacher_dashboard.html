@@ -184,13 +184,45 @@
         </svg>
         Back to Summary
     </button>
+<div class="flex flex-col sm:flex-row justify-between gap-4 mb-4">
 
-    <div class="mb-4 w-full sm:w-64">
-        <label for="filterExamTypeDetail" class="block text-sm font-medium text-gray-700">Filter Exam Type</label>
-        <select id="filterExamTypeDetail" class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500">
-            <option value="">All Exam Types</option>
+    <!-- Subject Filter (LEFT) -->
+    <div class="w-full sm:w-64">
+        <label for="filterSubjectDetail" class="block text-sm font-medium text-gray-700">
+            Filter by Subject
+        </label>
+        <select id="filterSubjectDetail"
+                class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm
+                       focus:outline-none focus:ring-purple-500 focus:border-purple-500">
+            <option value="">All Subjects</option>
         </select>
     </div>
+
+<!-- Exam Type Filter (RIGHT) -->
+<div class="w-full sm:w-64">
+    <label for="filterExamTypeDetail" class="block text-sm font-medium text-gray-700">
+        Filter Exam Type
+    </label>
+    <select id="filterExamTypeDetail"
+            class="mt-1 block w-full p-3 border border-gray-300 rounded-md shadow-sm
+                   focus:outline-none focus:ring-purple-500 focus:border-purple-500">
+        <option value="">All Exam Types</option>
+    </select>
+</div>
+
+<!-- Download Filtered Data Button -->
+<div class="w-full sm:w-auto flex items-end">
+    <button id="downloadFilteredDataBtn"
+            class="w-full sm:w-auto bg-blue-500 hover:bg-blue-600 text-white px-4 py-3 rounded-lg shadow-sm
+                   transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2">
+        Download Filtered Data
+    </button>
+</div>
+
+
+</div>
+
+
 
     <h3 class="text-xl font-bold mb-4">
         Details for <span id="detailedStudentName">Student Name</span>
@@ -263,11 +295,10 @@
     <!-- Helper for CSRF when using fetch() from your existing JS (if you didn't already include one) -->
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+    // --------------------------
+    // CSRF & Fetch Helper
+    // --------------------------
     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-
-    // --------------------------
-    // Helper: Fetch with CSRF
-    // --------------------------
     async function djangoFetch(url, opts = {}) {
         const headers = opts.headers || {};
         headers['X-CSRFToken'] = csrfToken;
@@ -308,15 +339,16 @@ document.addEventListener("DOMContentLoaded", function () {
     const detailedBody = document.getElementById("detailedExamTableBody");
     const backToSummaryBtn = document.getElementById("backToSummaryBtn");
     const detailStudentName = document.getElementById("detailedStudentName");
+    const filterSubjectSelect = document.getElementById("filterSubjectDetail");
     const filterDetailSelect = document.getElementById("filterExamTypeDetail");
     const summarySection = document.getElementById("studentSummarySection");
 
     // --------------------------
-    // Populate <select> options
+    // Populate <select>
     // --------------------------
     function populateSelect(selectEl, items) {
         selectEl.innerHTML = '';
-        if (!items || items.length === 0) return;
+        if (!items || !items.length) return;
         items.forEach(i => {
             const opt = document.createElement("option");
             opt.value = i.id;
@@ -327,10 +359,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // --------------------------
-    // Populate summary table
+    // Populate Summary Table
     // --------------------------
     function populateSummary(summary) {
-        summaryBody.innerHTML = "";
+        summaryBody.innerHTML = '';
         summary.forEach(s => {
             const avgScore = Number(s.avg_score) || 0;
             const tr = document.createElement("tr");
@@ -342,52 +374,43 @@ document.addEventListener("DOMContentLoaded", function () {
                 <td class="px-6 py-3">${s.status}</td>
             `;
             summaryBody.appendChild(tr);
-
-            // Click row to show detail
-            tr.addEventListener("click", () => window.showStudentDetail(s.student_id, s.student_name));
+            tr.addEventListener("click", () => showStudentDetail(s.student_id, s.student_name));
         });
         filterSummaryTable();
     }
 
     // --------------------------
-    // Filter summary table
+    // Filter Summary Table
     // --------------------------
     function filterSummaryTable() {
         const searchTerm = searchInput.value.toLowerCase();
-        const statusTerm = statusFilter ? statusFilter.value.toLowerCase() : "";
+        const statusTerm = statusFilter.value.toLowerCase();
         Array.from(summaryBody.rows).forEach(row => {
-            const studentName = row.cells[0].textContent.toLowerCase();
-            const studentId = row.dataset.studentId.toLowerCase();
-            const status = row.dataset.status.toLowerCase();
-            const matchesSearch = studentName.includes(searchTerm) || studentId.includes(searchTerm);
-            const matchesStatus = !statusTerm || status === statusTerm;
-            row.style.display = (matchesSearch && matchesStatus) ? "" : "none";
+            const name = row.cells[0].textContent.toLowerCase();
+            const id = row.dataset.studentId.toLowerCase();
+            const status = row.dataset.status;
+            row.style.display = ( (name.includes(searchTerm) || id.includes(searchTerm)) && (!statusTerm || status === statusTerm) ) ? '' : 'none';
         });
     }
-
-    if (searchInput) searchInput.addEventListener("input", filterSummaryTable);
-    if (statusFilter) statusFilter.addEventListener("change", filterSummaryTable);
+    searchInput.addEventListener("input", filterSummaryTable);
+    statusFilter.addEventListener("change", filterSummaryTable);
 
     // --------------------------
-    // Show detailed student data
+    // Show Detailed Student Data
     // --------------------------
-    window.showStudentDetail = async function(studentId, studentName) {
-        // Hide summary, show detail
+    async function showStudentDetail(studentId, studentName) {
         summarySection.classList.add("hidden");
         detailSection.classList.remove("hidden");
         detailStudentName.textContent = studentName;
         detailedBody.innerHTML = `<tr><td colspan="6" class="text-center py-4">Loading...</td></tr>`;
-
         try {
             const res = await fetch(`/api/student-detail/${studentId}/`);
             const data = await res.json();
-
-            detailedBody.innerHTML = "";
+            detailedBody.innerHTML = '';
             if (!data.results.length) {
                 detailedBody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-gray-500">No results found</td></tr>`;
                 return;
             }
-
             data.results.forEach(r => {
                 const tr = document.createElement("tr");
                 if (r.status.toLowerCase() === "fail") tr.classList.add("at-risk-subject-row");
@@ -401,32 +424,26 @@ document.addEventListener("DOMContentLoaded", function () {
                 `;
                 detailedBody.appendChild(tr);
             });
-
             populateExamTypeFilter(data.results);
-
+            populateSubjectFilter(data.results);
+            filterDetailedTable();
         } catch (err) {
             console.error(err);
             detailedBody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-red-500">Failed to load details</td></tr>`;
         }
-    };
-
-    // --------------------------
-    // Back to summary button
-    // --------------------------
-    if (backToSummaryBtn) {
-        backToSummaryBtn.addEventListener("click", () => {
-            detailSection.classList.add("hidden");
-            summarySection.classList.remove("hidden");
-        });
     }
 
+    backToSummaryBtn.addEventListener("click", () => {
+        detailSection.classList.add("hidden");
+        summarySection.classList.remove("hidden");
+    });
+
     // --------------------------
-    // Populate exam type filter dropdown
+    // Populate Exam Type Filter
     // --------------------------
     function populateExamTypeFilter(results) {
         if (!filterDetailSelect) return;
-        filterDetailSelect.innerHTML = `<option value="">All Exam Types</option>
-                                         <option value="at-risk-subjects">Only At-Risk Subjects</option>`;
+        filterDetailSelect.innerHTML = `<option value="">All Exam Types</option><option value="at-risk-subjects">Only At-Risk Subjects</option>`;
         const types = [...new Set(results.map(r => r.exam))];
         types.forEach(t => {
             const opt = document.createElement("option");
@@ -436,33 +453,55 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    if (filterDetailSelect) {
-        filterDetailSelect.addEventListener("change", () => {
-            const filterVal = filterDetailSelect.value.toLowerCase();
-            Array.from(detailedBody.rows).forEach(row => {
-                const examType = row.cells[1].textContent.toLowerCase();
-                const status = row.cells[5].textContent.toLowerCase();
-                if (!filterVal) {
-                    row.style.display = "";
-                } else if (filterVal === "at-risk-subjects") {
-                    row.style.display = (status === "fail") ? "" : "none";
-                } else {
-                    row.style.display = (examType === filterVal) ? "" : "none";
-                }
-            });
+    // --------------------------
+    // Populate Subject Filter
+    // --------------------------
+    function populateSubjectFilter(results) {
+        if (!filterSubjectSelect) return;
+        const subjects = [...new Set(results.map(r => r.subject))];
+        filterSubjectSelect.innerHTML = `<option value="">All Subjects</option>`;
+        subjects.forEach(s => {
+            const opt = document.createElement("option");
+            opt.value = s;
+            opt.textContent = s;
+            filterSubjectSelect.appendChild(opt);
         });
     }
+
+    // --------------------------
+    // Filter Detailed Table
+    // --------------------------
+    function filterDetailedTable() {
+        const subjectVal = filterSubjectSelect.value.toLowerCase();
+        const examVal = filterDetailSelect.value.toLowerCase();
+
+        Array.from(detailedBody.rows).forEach(row => {
+            const subject = row.cells[0].textContent.toLowerCase();
+            const examType = row.cells[1].textContent.toLowerCase();
+            const status = row.cells[5].textContent.toLowerCase();
+
+            let showRow = true;
+            if (subjectVal && subject !== subjectVal) showRow = false;
+            if (examVal) {
+                if (examVal === "at-risk-subjects" && status !== "fail") showRow = false;
+                else if (examVal !== "at-risk-subjects" && examType !== examVal) showRow = false;
+            }
+            row.style.display = showRow ? '' : 'none';
+        });
+    }
+    filterSubjectSelect.addEventListener("change", filterDetailedTable);
+    filterDetailSelect.addEventListener("change", filterDetailedTable);
 
     // --------------------------
     // Add/Update Marks
     // --------------------------
     async function handleAddUpdate(form, messageEl, student, subject, exam, score, comment) {
+        if (!student || !subject || !exam || !score) {
+            messageEl.textContent = "Please fill all required fields.";
+            messageEl.className = "message-box error visible";
+            return;
+        }
         try {
-            if (!student || !subject || !exam || !score) {
-                messageEl.textContent = "Please fill all required fields.";
-                messageEl.className = "message-box error visible";
-                return;
-            }
             const res = await djangoFetch("/teacher/api/add-exam-result/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -489,18 +528,20 @@ document.addEventListener("DOMContentLoaded", function () {
         e.preventDefault();
         handleAddUpdate(addUpdateForm, messageBox, studentSelect.value, subjectSelect.value, examSelect.value, marksInput.value, commentInput.value);
     });
-
     modalForm.addEventListener("submit", e => {
         e.preventDefault();
         handleAddUpdate(modalForm, modalMessageBox, modalStudentSelect.value, modalSubjectSelect.value, modalExamSelect.value, modalScore.value, modalComment.value);
     });
 
+    // --------------------------
+    // Modal Open/Close
+    // --------------------------
     addExamResultBtn.addEventListener("click", () => modal.style.display = "flex");
     modalClose.addEventListener("click", () => modal.style.display = "none");
     window.addEventListener("click", e => { if (e.target === modal) modal.style.display = "none"; });
 
     // --------------------------
-    // Fetch teacher data
+    // Fetch Teacher Data
     // --------------------------
     async function fetchTeacherData() {
         try {
@@ -519,17 +560,60 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    refreshDataBtn.addEventListener("click", () => {
-    location.reload();
-});
-
+    refreshDataBtn.addEventListener("click", () => location.reload());
 
     // --------------------------
-    // Initial load
+    // Initial Load
     // --------------------------
     fetchTeacherData();
 });
+
+// --------------------------
+// Download filtered detailed table as CSV
+// --------------------------
+const downloadBtn = document.getElementById("downloadFilteredDataBtn");
+
+function downloadTableAsCSV() {
+    const detailedBody = document.getElementById("detailedExamTableBody");
+    const detailStudentName = document.getElementById("detailedStudentName");
+
+    if (!detailedBody) return;
+
+    let csvContent = "Subject,Exam,Score,Comment,Date,Status\n";
+
+    // Loop through visible rows only
+    Array.from(detailedBody.rows).forEach(row => {
+        if (row.style.display === "none") return; // skip hidden rows
+
+        const rowData = Array.from(row.cells).map(cell => {
+            // Escape commas and quotes
+            let text = cell.textContent.trim();
+            if (text.includes(",") || text.includes('"')) {
+                text = `"${text.replace(/"/g, '""')}"`;
+            }
+            return text;
+        });
+        csvContent += rowData.join(",") + "\n";
+    });
+
+    // Create a temporary link to download
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    const studentName = detailStudentName ? detailStudentName.textContent.trim() : "student";
+    link.download = `${studentName}_exam_results.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+// Attach event
+if (downloadBtn) downloadBtn.addEventListener("click", downloadTableAsCSV);
+
 </script>
+
 
 
 
